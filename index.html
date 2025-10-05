@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SOMBRELA 360</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#007AFF">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <!-- Favicon -->
+  <link rel="icon" href="favicon.ico" sizes="any">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <meta name="theme-color" content="#ffffff">
+  <style>
+    /* ====== iOS / Apple-style Design Tokens ====== */
+    :root{
+      --bg: #F2F2F7;         /* iOS light gray */
+      --card: #FFFFFF;       /* white cards */
+      --text: #0A0A0A;       
+      --muted: #6B7280;      /* gray-500 */
+      --accent: #007AFF;     /* iOS blue */
+      --danger: #FF3B30;     /* iOS red */
+      --warn: #FFCC00;       /* iOS yellow */
+      --success:#34C759;     /* iOS green */
+      --border:#E5E7EB;      /* gray-200 */
+      --shadow: 0 8px 24px rgba(0,0,0,.06);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    .app{max-width:960px; margin:0 auto;}
+    .hidden{display:none !important}
+
+    /* ====== Top App Bar (icons only on top) ====== */
+    .topbar{
+      position:sticky; top:0; z-index:30; backdrop-filter:saturate(180%) blur(10px);
+      background:rgba(255,255,255,.8); border-bottom:1px solid var(--border);
+    }
+    .topbar-inner{display:flex; align-items:center; gap:10px; padding:10px 12px;}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.2px}
+    .logo{width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#00C2FF, #007AFF); box-shadow:var(--shadow); display:grid;place-items:center; color:white; font-weight:900}
+    .tabs{margin-left:auto; display:flex; gap:8px}
+    .tabbtn{appearance:none; border:1px solid var(--border); background:var(--card); padding:8px 12px; border-radius:999px; box-shadow:var(--shadow); display:flex; align-items:center; gap:8px; font-size:14px; color:#111}
+    .tabbtn[aria-current="page"]{border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,122,255,.15)}
+    .tabbtn svg{width:18px; height:18px}
+
+    /* ====== Cards & Layout ====== */
+    .container{padding:16px}
+    .grid{display:grid; gap:12px}
+    @media(min-width:720px){.grid{grid-template-columns:repeat(12,1fr)}}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px}
+    .card h3{margin:0 0 8px 0; font-size:16px}
+    .muted{color:var(--muted); font-size:12px}
+    .big{font-size:28px; font-weight:800}
+    .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .kpi{display:flex; flex-direction:column; gap:6px}
+
+    .progress{height:10px; background:#E5E7EB; border-radius:999px; overflow:hidden;}
+    .progress > span{display:block; height:100%; width:0%; background:var(--accent); transition:width .3s ease}
+
+    .btn{appearance:none; border:1px solid var(--border); background:var(--card); padding:10px 14px; border-radius:12px; font-weight:600; box-shadow:var(--shadow)}
+    .btn.primary{background:var(--accent); color:white; border-color:transparent}
+    .btn.ghost{background:transparent}
+    .btn.block{width:100%}
+    input, select{width:100%; padding:12px 12px; border:1px solid var(--border); border-radius:12px; background:#fff}
+    label{font-size:12px; color:var(--muted)}
+    .stack{display:flex; flex-direction:column; gap:10px}
+
+    /* ====== Login Screen ====== */
+    .login{
+      min-height:100dvh; display:grid; place-items:center; background:linear-gradient(180deg,#F8FAFF, #F2F2F7);
+      padding:24px
+    }
+    .login-card{width:min(420px, 100%); padding:20px}
+    .login-header{display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center}
+    .logo-big{width:96px; height:96px; border-radius:22px; background:linear-gradient(135deg,#00C2FF,#007AFF); box-shadow:var(--shadow); display:none; place-items:center; color:white; font-weight:900; font-size:28px}
+    .logo-img{width:96px; height:96px; border-radius:22px; object-fit:cover; box-shadow:var(--shadow)}
+
+    /* ====== Tables (for recent sales) ====== */
+    table{width:100%; border-collapse:separate; border-spacing:0;}
+    th,td{padding:10px 8px; text-align:left; font-size:14px; border-bottom:1px solid var(--border)}
+    th{color:var(--muted); font-weight:600}
+
+    /* ====== Print (PDF) – show only dashboard KPIs ====== */
+    @media print{
+      body{background:#fff}
+      .topbar, #view-registro, #view-cliente, #view-config, .login{display:none !important}
+      .card{break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- ====== Login ====== -->
+  <section id="login" class="login">
+    <div class="card login-card">
+      <div class="login-header">
+        <!-- Logo en pantalla de inicio -->
+        <img class="logo-img" src="logo-sombrela360.jpg" alt="Logo Sombrela 360" onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='grid';"/>
+        <div id="logoFallback" class="logo-big">S</div>
+        <div>
+          <div style="font-size:22px; font-weight:800">SOMBRELA 360</div>
+          <div class="muted">Control de ventas — estilo iOS</div>
+        </div>
+      </div>
+      <div class="stack" style="margin-top:14px">
+        <div class="stack">
+          <label>RUTA (ej. 17029)</label>
+          <input id="inpRuta" inputmode="numeric" placeholder="Ingresa tu número de ruta" />
+        </div>
+        <div class="stack">
+          <label>Usuario (opcional)</label>
+          <input id="inpUser" placeholder="Tu nombre" />
+        </div>
+        <div class="row" style="align-items:center">
+          <label style="display:flex; align-items:center; gap:8px"><input id="chkRemember" type="checkbox"> Recordarme</label>
+          <button id="btnIngresar" class="btn primary">Ingresar</button>
+        </div>
+        <div id="loginMsg" class="muted"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== Main App (hidden until login) ====== -->
+  <header id="topbar" class="topbar hidden">
+    <div class="topbar-inner">
+      <div class="brand"><div class="logo">S</div></div>
+      <nav class="tabs" aria-label="Navegación principal"> 
+        <button class="tabbtn" data-tab="dashboard" aria-current="page" title="Dashboard" id="tab-dashboard"> 
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span class="hide-sm">Dashboard</span>
+        </button>
+        <button class="tabbtn" data-tab="registro" title="Registro" id="tab-registro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18M3 12h18M3 20h18"/></svg>
+          <span class="hide-sm">Registro</span>
+        </button>
+        <button class="tabbtn" data-tab="cliente" title="Cliente nuevo" id="tab-cliente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M16 11h6"/><path d="M19 8v6"/></svg>
+          <span class="hide-sm">Cliente</span>
+        </button>
+        <button class="tabbtn" data-tab="config" title="Configuración" id="tab-config">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v3"/><path d="M12 20v3"/><path d="M4.22 4.22l2.12 2.12"/><path d="M17.66 17.66l2.12 2.12"/><path d="M1 12h3"/><path d="M20 12h3"/><path d="M4.22 19.78l2.12-2.12"/><path d="M17.66 6.34l2.12-2.12"/><circle cx="12" cy="12" r="5"/></svg>
+          <span class="hide-sm">Config</span>
+        </button>
+      </nav>
+      <button id="btnSalir" class="btn ghost" title="Salir">Salir</button>
+    </div>
+  </header>
+
+  <main id="app" class="hidden">
+    <section id="view-dashboard" class="container">
+      <div class="grid">
+        <div class="card" style="grid-column: span 12">
+          <h3>Presupuesto general</h3>
+          <div class="row">
+            <div class="kpi">
+              <div id="kpi-presupuesto" class="big">Q0.00</div>
+              <div class="muted">Monto asignado para el periodo</div>
+            </div>
+            <div class="stack" style="min-width:220px">
+              <div class="row"><span class="muted">Vendido</span><strong id="kpi-vendido">Q0.00</strong></div>
+              <div class="row"><span class="muted">Falta</span><strong id="kpi-falta">Q0.00</strong></div>
+            </div>
+          </div>
+          <div class="progress" style="margin-top:10px"><span id="bar-general"></span></div>
+        </div>
+
+        <div class="card" style="grid-column: span 6">
+          <h3>Ventas con congelador</h3>
+          <div class="row"><span class="muted">Acumulado</span><strong id="kpi-con-acum">Q0.00</strong></div>
+          <div class="row"><span class="muted">Clientes atendidos</span><strong id="kpi-con-clientes">0</strong></div>
+          <div class="row"><span class="muted">Avance vs presupuesto</span><strong id="kpi-con-avance">0%</strong></div>
+          <div class="row"><span class="muted">Proyección de cierre</span><strong id="kpi-con-proy">Q0.00</strong></div>
+        </div>
+
+        <div class="card" style="grid-column: span 6">
+          <h3>Ventas sin congelador (cuota fija Q400)</h3>
+          <div class="row"><span class="muted">Acumulado</span><strong id="kpi-sin-acum">Q0.00</strong></div>
+          <div class="row"><span class="muted">Clientes atendidos</span><strong id="kpi-sin-clientes">0</strong></div>
+          <div class="row"><span class="muted">Avance vs Q400</span><strong id="kpi-sin-avance">0%</strong></div>
+          <div class="row"><span class="muted">Proyección de cierre</span><strong id="kpi-sin-proy">Q0.00</strong></div>
+        </div>
+
+        <div class="card" style="grid-column: span 12">
+          <h3>Indicadores generales</h3>
+          <div class="row"><span class="muted">Avance global</span><strong id="kpi-global">0%</strong></div>
+          <div class="row"><span class="muted">Proyección de cierre global</span><strong id="kpi-global-proy">Q0.00</strong></div>
+          <div class="row" style="gap:8px; margin-top:10px">
+            <button class="btn" onclick="window.print()">Generar PDF</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-registro" class="container hidden">
+      <div class="grid">
+        <div class="card" style="grid-column: span 12">
+          <h3>Ventas con congelador</h3>
+          <div class="grid" style="grid-template-columns: 1fr; gap:10px">
+            <div class="stack">
+              <label>Cliente</label>
+              <input id="inpConCliente" list="listCon" placeholder="Buscar cliente de la ruta" />
+              <datalist id="listCon"></datalist>
+            </div>
+            <div class="stack">
+              <label>Monto (Q)</label>
+              <input id="inpConMonto" type="number" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+            <button id="btnAddCon" class="btn primary">Agregar venta</button>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: span 12">
+          <h3>Ventas sin congelador</h3>
+          <div class="grid" style="grid-template-columns: 1fr; gap:10px">
+            <div class="stack">
+              <label>Cliente</label>
+              <input id="inpSinCliente" list="listSin" placeholder="Buscar cliente de la ruta" />
+              <datalist id="listSin"></datalist>
+            </div>
+            <div class="stack">
+              <label>Monto (Q)</label>
+              <input id="inpSinMonto" type="number" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+            <button id="btnAddSin" class="btn primary">Agregar venta</button>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: span 12">
+          <h3>Últimos movimientos</h3>
+          <table id="tblMovs"><thead><tr><th>Fecha</th><th>Tipo</th><th>Cliente</th><th>Monto</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-cliente" class="container hidden">
+      <div class="grid">
+        <div class="card" style="grid-column: span 12">
+          <h3>Cliente nuevo</h3>
+          <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+            <div class="stack" style="grid-column: span 2">
+              <label>Nombre del negocio</label>
+              <input id="inpNuevoNombre" placeholder="Ej. Tienda Las Flores" />
+            </div>
+            <div class="stack">
+              <label>Tipo</label>
+              <select id="selNuevoTipo">
+                <option value="con">Ventas con congelador</option>
+                <option value="sin">Ventas sin congelador</option>
+              </select>
+            </div>
+            <div class="stack" style="align-self:end">
+              <button id="btnAddCliente" class="btn primary">Agregar cliente</button>
+            </div>
+          </div>
+          <div class="muted" style="margin-top:8px">El cliente se agrega a la base de datos de la ruta activa. (El listado existe pero no se muestra públicamente.)</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-config" class="container hidden">
+      <div class="grid">
+        <div class="card" style="grid-column: span 12">
+          <h3>Periodo de trabajo</h3>
+          <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+            <div class="stack"><label>Mes</label><select id="selMes"></select></div>
+            <div class="stack"><label>Año</label><select id="selAnio"></select></div>
+            <div class="stack"><label>Presupuesto general (Q)</label><input id="inpPresupuesto" type="number" step="0.01" placeholder="0.00"></div>
+            <div class="stack"><label>Días hábiles</label><input id="inpDias" type="number" min="1" max="31" value="26"></div>
+            <div class="stack"><label>Ventas sin congelador (fijo)</label><input value="400" disabled></div>
+            <div class="stack" style="align-self:end"><button id="btnGuardarConfig" class="btn primary">Guardar configuración</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  // ===== Utilities =====
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const fmtQ = n => new Intl.NumberFormat('es-GT',{style:'currency',currency:'GTQ',maximumFractionDigits:2}).format(Number(n||0));
+  const todayISO = () => new Date().toISOString().slice(0,10);
+
+  // ===== Base de datos inicial por rutas =====
+  const BASE = {
+    '17029': {
+      con:[
+        'Caseta Azul (Ixcanal)', 'Super 24 Sanarate Centro', 'Tienda Norma (Ixcanal)', 'Tienda Mónica', 'Tienda Helados Flor', 'Tienda y Librería Compu Game', 'Tienda Marissa 2', 'Tienda Magaly', 'Tienda Marissa', 'Super 24 Minerva', 'Super 24 El Rancho', 'Librería AMC'
+      ],
+      sin:[
+        'Variedades Génesis','Comedor Mary','Tienda Yanira','H&S;','Tienda Escobar','Tienda San José','Tienda Sanic'
+      ]
+    },
+    '17030': {
+      con:['Super 24 Conacaston Sanarate','super 24 El Rancho 3'],
+      sin:['Internet Velasquez','Tienda Kleidy','Negocios Estrada','CR GYM']
+    },
+    '17031': {con:[], sin:[]},
+    '17032': {con:[], sin:[]},
+    '17033': {con:[], sin:[]},
+    '17034': {con:[], sin:[]},
+    '17035': {con:[], sin:[]}
+  };
+
+  // ===== State persisted por ruta =====
+  let state = {
+    ruta:null,
+    user:null,
+    config:{ mes:new Date().getMonth()+1, anio:new Date().getFullYear(), presupuesto:0, dias:26, sinCuota:400 },
+    ventas:{ con:[], sin:[] } // {fecha, cliente, monto}
+  };
+
+  const KEY = r => `sombrela360:${r}`;
+  const load = r => { const raw = localStorage.getItem(KEY(r)); return raw? JSON.parse(raw): null };
+  const save = () => localStorage.setItem(KEY(state.ruta), JSON.stringify(state));
+
+  // ===== Login logic =====
+  const remember = JSON.parse(localStorage.getItem('sombrela360:remember')||'{}');
+  if(remember.ruta){
+    $('#inpRuta').value = remember.ruta;
+    $('#inpUser').value = remember.user||'';
+    $('#chkRemember').checked = true;
+  }
+
+  $('#btnIngresar').addEventListener('click', ()=>{
+    const ruta = ($('#inpRuta').value||'').trim();
+    if(!BASE[ruta]){ $('#loginMsg').textContent = 'Ruta no registrada. Usa 17029–17035.'; return; }
+    const user = ($('#inpUser').value||'').trim();
+    if($('#chkRemember').checked){ localStorage.setItem('sombrela360:remember', JSON.stringify({ruta, user})); }
+    else{ localStorage.removeItem('sombrela360:remember'); }
+    state = load(ruta) || { ruta, user, config:{ mes:new Date().getMonth()+1, anio:new Date().getFullYear(), presupuesto:0, dias:26, sinCuota:400 }, ventas:{ con:[], sin:[] } };
+    state.ruta = ruta; state.user = user;
+    $('#login').classList.add('hidden');
+    $('#topbar').classList.remove('hidden');
+    $('#app').classList.remove('hidden');
+    initRouteLists();
+    fillPeriodSelectors();
+    renderAll();
+  });
+
+  // ===== Logout (conservar Recordarme) =====
+  function logout(){
+    save();
+    $('#app').classList.add('hidden');
+    $('#topbar').classList.add('hidden');
+    $('#login').classList.remove('hidden');
+  }
+  document.addEventListener('click', (e)=>{ if(e.target && e.target.id==='btnSalir'){ logout(); }});
+
+  // ===== Tabs =====
+  $$('.tabbtn').forEach(btn=> btn.addEventListener('click', ()=>{
+    const tab = btn.dataset.tab;
+    $$('.tabbtn').forEach(b=> b.setAttribute('aria-current', b===btn? 'page':'false'));
+    ['dashboard','registro','cliente','config'].forEach(id=> $('#view-'+id).classList.toggle('hidden', id!==tab));
+  }));
+
+  // ===== Fill month/year selects =====
+  function fillPeriodSelectors(){
+    const mesNombres = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const selMes = $('#selMes'); const selAnio = $('#selAnio');
+    if(!selMes.options.length){ for(let i=1;i<=12;i++){ const o=document.createElement('option'); o.value=i; o.textContent=mesNombres[i-1]; selMes.appendChild(o); } }
+    const thisYear = new Date().getFullYear();
+    if(!selAnio.options.length){ for(let y=thisYear-1; y<=thisYear+1; y++){ const o=document.createElement('option'); o.value=y; o.textContent=y; selAnio.appendChild(o); } }
+    selMes.value = state.config.mes; selAnio.value = state.config.anio;
+  }
+
+  // ===== Route lists into datalists (hidden base) =====
+  function initRouteLists(){
+    const r = state.ruta; const base = BASE[r] || {con:[], sin:[]};
+    const con = new Set(base.con.concat(state.ventas.con.map(v=>v.cliente)));
+    const sin = new Set(base.sin.concat(state.ventas.sin.map(v=>v.cliente)));
+    $('#listCon').innerHTML = Array.from(con).map(n=>`<option value="${n}">`).join('');
+    $('#listSin').innerHTML = Array.from(sin).map(n=>`<option value="${n}">`).join('');
+  }
+
+  // ===== Registro handlers =====
+  $('#btnAddCon').addEventListener('click', ()=> addVenta('con', $('#inpConCliente').value, parseFloat($('#inpConMonto').value||'0')) );
+  $('#btnAddSin').addEventListener('click', ()=> addVenta('sin', $('#inpSinCliente').value, parseFloat($('#inpSinMonto').value||'0')) );
+
+  function addVenta(tipo, cliente, monto){
+    if(!cliente || !(monto>0)) return;
+    const venta = {fecha: todayISO(), cliente, monto: Number(monto)};
+    state.ventas[tipo].push(venta);
+    save();
+    initRouteLists();
+    renderAll();
+    if(tipo==='con'){ $('#inpConCliente').value=''; $('#inpConMonto').value=''; }
+    else { $('#inpSinCliente').value=''; $('#inpSinMonto').value=''; }
+  }
+
+  // ===== Cliente nuevo =====
+  $('#btnAddCliente').addEventListener('click', ()=>{
+    const nombre = ($('#inpNuevoNombre').value||'').trim();
+    const tipo = $('#selNuevoTipo').value; // con | sin
+    if(!nombre) return;
+    // Agrega a base visible en datalist (manteniendo listado "oculto" en UI)
+    const base = BASE[state.ruta];
+    base[tipo].push(nombre);
+    $('#inpNuevoNombre').value='';
+    initRouteLists();
+  });
+
+  // ===== Config save =====
+  $('#btnGuardarConfig').addEventListener('click', ()=>{
+    state.config.mes = Number($('#selMes').value || state.config.mes);
+    state.config.anio = Number($('#selAnio').value || state.config.anio);
+    state.config.presupuesto = Number($('#inpPresupuesto').value || 0);
+    state.config.dias = Number($('#inpDias').value || 26);
+    state.config.sinCuota = 400; // fijo
+    save();
+    renderAll();
+    alert('Configuración guardada');
+  });
+
+  // ===== Rendering KPIs =====
+  function renderAll(){
+    // set selects
+    $('#selMes').value = state.config.mes;
+    $('#selAnio').value = state.config.anio;
+    $('#inpPresupuesto').value = state.config.presupuesto || '';
+    $('#inpDias').value = state.config.dias;
+
+    // Totales
+    const tCon = state.ventas.con.reduce((a,b)=>a+b.monto,0);
+    const tSin = state.ventas.sin.reduce((a,b)=>a+b.monto,0);
+    const total = tCon + tSin;
+
+    // Proyección (promedio diario real * días hábiles)
+    const diasTranscurridos = Math.max(1, new Date().getDate()); // aproximación local
+    const promedioDiario = total / diasTranscurridos;
+    const proyCon = promedioDiario>0? (tCon/total)*promedioDiario*state.config.dias : 0;
+    const proySin = promedioDiario>0? (tSin/total)*promedioDiario*state.config.dias : 0;
+
+    // Presupuesto general
+    $('#kpi-presupuesto').textContent = fmtQ(state.config.presupuesto);
+    $('#kpi-vendido').textContent = fmtQ(total);
+    const falta = Math.max(0, (state.config.presupuesto||0) - total);
+    $('#kpi-falta').textContent = fmtQ(falta);
+
+    // Barra de avance
+    const pct = state.config.presupuesto>0? (total/state.config.presupuesto)*100 : 0;
+    const bar = $('#bar-general');
+    bar.style.width = Math.min(100, pct).toFixed(2)+'%';
+    if(pct < 60) bar.style.background = 'var(--danger)';
+    else if(pct < 100) bar.style.background = 'var(--warn)';
+    else bar.style.background = 'var(--success)';
+
+    // Con congelador
+    $('#kpi-con-acum').textContent = fmtQ(tCon);
+    const conClientes = new Set(state.ventas.con.map(v=>v.cliente)).size;
+    $('#kpi-con-clientes').textContent = conClientes;
+    const conAvance = state.config.presupuesto>0? (tCon/state.config.presupuesto)*100 : 0;
+    $('#kpi-con-avance').textContent = conAvance.toFixed(1)+'%';
+    $('#kpi-con-proy').textContent = fmtQ(proyCon);
+
+    // Sin congelador (cuota fija Q400)
+    $('#kpi-sin-acum').textContent = fmtQ(tSin);
+    const sinClientes = new Set(state.ventas.sin.map(v=>v.cliente)).size;
+    $('#kpi-sin-clientes').textContent = sinClientes;
+    const sinAvance = (tSin[state.config.sinCuota])? (tSin/state.config.sinCuota)*100 : (tSin/400)*100;
+    $('#kpi-sin-avance').textContent = (isFinite(sinAvance)? sinAvance:0).toFixed(1)+'%';
+    $('#kpi-sin-proy').textContent = fmtQ(proySin);
+
+    // Global
+    $('#kpi-global').textContent = (isFinite(pct)? pct:0).toFixed(1)+'%';
+    $('#kpi-global-proy').textContent = fmtQ(promedioDiario*state.config.dias);
+
+    // Tabla movimientos
+    const rows = [...state.ventas.con.map(v=>({...v,tipo:'Con congelador'})), ...state.ventas.sin.map(v=>({...v,tipo:'Sin congelador'}))]
+      .sort((a,b)=> b.fecha.localeCompare(a.fecha))
+      .slice(0,20)
+      .map(v=>`<tr><td>${v.fecha}</td><td>${v.tipo}</td><td>${v.cliente}</td><td>${fmtQ(v.monto)}</td></tr>`).join('');
+    $('#tblMovs tbody').innerHTML = rows || '<tr><td colspan="4" class="muted">Sin movimientos</td></tr>';
+  }
+})();
+
+// Register Service Worker for PWA
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./service-worker.js'); }
+</script>
+</body>
+</html>
